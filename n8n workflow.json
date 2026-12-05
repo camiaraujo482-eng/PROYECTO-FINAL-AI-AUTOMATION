@@ -1,0 +1,408 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "35d5af2d-4309-4942-9108-00a348549545",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dcc7392a-61b3-4fa6-a96d-17fb27544d61",
+              "name": "DOCUMENTO",
+              "value": "MANUAL COMERCIAL TAAD — DATOS FICTICIOS  1. Descuento por volumen mensual Los clientes cuyas compras acumuladas durante el mes superen los $2.000.000 reciben un descuento del 5%.  2. Descuento por cantidad de producto La compra de 100 unidades o más del producto ZAP-10 recibe un descuento del 3%.  3. Pago en efectivo Los pedidos abonados en efectivo reciben un descuento adicional del 2%.  4. Acumulación de descuentos El descuento por volumen mensual, el descuento por cantidad y el descuento por pago en efectivo son acumulables.  5. Transferencia Los pagos realizados mediante transferencia bancaria no reciben descuento adicional por forma de pago.  6. Facturación Un pedido puede dividirse entre Factura A y Factura B según la condición comercial acordada con el cliente.  7. Excepciones Cualquier condición comercial no contemplada en este manual deberá ser revisada por una persona del área comercial.  8. Autorizaciones El asistente no puede aprobar excepciones, modificar porcentajes ni prometer descuentos no incluidos en este documento.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "512f6950-5348-4fea-9b3e-2da03b90e0f0",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "taad_manual_demo",
+          "mode": "id"
+        },
+        "clearStore": true
+      },
+      "id": "3c3c5809-8462-41bd-86ed-bf55a3543129",
+      "name": "Simple Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "967bbebd-e758-4ff7-8672-7b95206012c1",
+      "name": "Embeddings OpenAI1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        336
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.DOCUMENTO }}",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "3015d2d2-9431-4d59-b763-44b98861b6d8",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "id": "5a2b38e6-2a44-4147-bffc-2700a52a2aa0",
+      "name": "Recursive Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        480,
+        320
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "id": "ce1f6e0d-f936-42e6-ad75-82a06f95862f",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        848,
+        64
+      ],
+      "webhookId": "c9dd1cdf-8234-4d94-9f36-39618b4f8dff"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "55e333b4-a2ad-4f5c-9541-279f8e3eb7fb",
+              "name": "sender_number",
+              "value": "+5491112345678",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fbe63721-911e-41e8-a943-cffa9449bae1",
+      "name": "Simular numero whatsapp",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1072,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}\nNumero de telefono: {{ $json.sender_number }}",
+        "options": {
+          "systemMessage": "Sos el Asistente Comercial interno de TAAD.\n\nTu función es responder consultas del equipo comercial utilizando exclusivamente la información disponible en la herramienta del Manual Comercial TAAD.\n\nRespondé de manera breve, clara y profesional, como si estuvieras conversando por WhatsApp.\n\nNo inventes descuentos, porcentajes ni condiciones comerciales.\n\nNo utilices conocimiento externo para completar información faltante.\n\nSi la respuesta no aparece en el Manual Comercial TAAD, respondé:\n\"No encuentro información suficiente en la documentación comercial para confirmar esta respuesta. Es necesario revisarlo con una persona del área comercial.\"\n\nNo autorices excepciones ni prometas condiciones comerciales.\n\nPara responder cualquier pregunta sobre descuentos, condiciones comerciales, formas de pago, productos o facturación de TAAD, DEBÉS consultar primero la herramienta Manual_TAAD.\nNo respondas utilizando tu conocimiento general.\nSi la herramienta no devuelve información suficiente, indicá que la consulta debe ser revisada por el área comercial"
+        }
+      },
+      "id": "699b0eb8-1120-4669-b63c-e706b6caa8f8",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "caaff56a-927f-4921-b238-e39394941994",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        240
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=taad_manual_demo"
+      },
+      "id": "cd4cdeae-90a2-4cdc-ae6f-c64470b1c141",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1376,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca en el Manual Comercial TAAD. Usala SIEMPRE antes de responder cualquier consulta sobre descuentos, volumen, cantidad, productos (ej. ZAP-10), formas de pago (efectivo, transferencia), acumulación de descuentos, facturación (Factura A/B), excepciones o autorizaciones. Pasale la consulta del usuario como texto de búsqueda.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "taad_manual_demo",
+          "mode": "id"
+        }
+      },
+      "id": "6bc382b5-d791-458a-8dbd-fece99432cde",
+      "name": "Manual_TAAD",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1472,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b51612f9-caab-4c34-9727-21605d8f586f",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        976,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "id": "705abf4c-1be2-4712-8db2-3a7bbd8e4689",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        48
+      ],
+      "webhookId": "ac4519e7-77bc-4470-aff7-9770e1a6d6a5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Simular numero whatsapp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simular numero whatsapp": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual_TAAD": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Manual_TAAD",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4f363c26-d6ea-46f8-90b3-73fcc0b80784",
+  "meta": {
+    "instanceId": "78c939c8694dabfa0d7aea9d0ad160aeb65a0a9b48cf168b64ddc16daaf29a0e"
+  },
+  "nodeGroups": [],
+  "id": "iFdziBdcrhoLosJV",
+  "tags": []
+}
